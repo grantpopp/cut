@@ -185,6 +185,17 @@ details.more>summary::-webkit-details-marker{display:none}
 .explain p{margin:0 0 10px}
 .warnbox{background:rgba(224,166,58,.14);color:var(--ink);border-radius:12px;padding:12px;font-size:14px;margin:10px 0}
 .disc{font-size:13px;color:var(--mute);text-align:center;margin:18px 0 0}
+.heads{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.heads li{background:var(--s2);border-radius:14px;padding:14px 16px}
+.heads b{display:block;font-size:16px;margin-bottom:3px}
+.heads p{margin:0;font-size:14px;color:var(--mute);line-height:1.45}
+.lvl{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.lvl.concern{background:var(--red);color:#fff}
+.lvl.watch{background:var(--s3);color:var(--ink)}
+.svs{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px;align-items:center}
+.svs .in{text-align:center;font-weight:700;font-size:20px}
+.svs .btn{padding:0;font-size:24px;min-height:48px}
+.svtot{font-size:14px;color:var(--mute);margin:8px 0 16px;text-align:center}
 .toggle{display:flex;justify-content:space-between;align-items:center;min-height:48px}
 </style>
 
@@ -204,6 +215,8 @@ const Core = (() => {
   const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
   const daysBetween = (a, b) => Math.round((parseKey(b) - parseKey(a)) / 864e5);
   const isNum = v => typeof v === 'number' && isFinite(v);
+  // Servings multiplier on an entry. Nutrients are stored per serving.
+  const sv = e => (e && isNum(e.servings) && e.servings > 0 ? e.servings : 1);
 
   // ---- Energy model ----
   // BMR: Katch-McArdle when body fat % is known, else Mifflin-St Jeor.
@@ -276,7 +289,7 @@ const Core = (() => {
     for (const k of NUTRIENTS) {
       let sum = 0, known = 0, est = false;
       for (const e of entries) {
-        if (isNum(e[k])) { sum += e[k]; known++; if (e.est && e.est[k]) est = true; }
+        if (isNum(e[k])) { sum += e[k] * sv(e); known++; if (e.est && e.est[k]) est = true; }
       }
       out[k] = { sum, known, total: entries.length, complete: known === entries.length, est };
     }
@@ -285,7 +298,7 @@ const Core = (() => {
 
   const sumBy = (arr, k) => (arr || []).reduce((s, x) => s + (isNum(x[k]) ? x[k] : 0), 0);
   // Water for a day = water entries + drinks logged as food.
-  const waterOz = day => !day ? 0 : sumBy(day.water, 'oz') + sumBy(day.entries, 'drinkOz');
+  const waterOz = day => !day ? 0 : sumBy(day.water, 'oz') + (day.entries || []).reduce((s, e) => s + (isNum(e.drinkOz) ? e.drinkOz * sv(e) : 0), 0);
   const isLogged = day => !!(day && ((day.entries && day.entries.length) || day.done));
 
   // Budget for one day. Whoop total (if entered) replaces the formula base and
@@ -356,13 +369,13 @@ const Core = (() => {
     });
   }
 
-  // Least-squares slope (lb/day) of trend over the last `span` days. Needs >=7 days of data.
+  // Least-squares slope (lb/day) of weigh-ins over the last `span` days. Needs >=7 days of data.
   function trendRate(trend, span = 28) {
     if (trend.length < 3) return null;
     const last = trend[trend.length - 1].date;
     const pts = trend.filter(x => daysBetween(x.date, last) <= span);
     if (pts.length < 3 || daysBetween(pts[0].date, last) < 7) return null;
-    const xs = pts.map(x => -daysBetween(x.date, last)), ys = pts.map(x => x.trend);
+    const xs = pts.map(x => -daysBetween(x.date, last)), ys = pts.map(x => x.lb); // regression on raw weigh-ins: no smoothing lag
     const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
     let num = 0, den = 0;
     xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
@@ -427,11 +440,172 @@ const Core = (() => {
     if (hour >= 18 && entries.length >= 2 && t.fib.complete && t.fib.sum < m.fib * 0.4)
       notes.push([2, `Fiber is at ${Math.round(t.fib.sum)}g. Vegetables, beans or fruit at dinner would help.`]);
 
-    if (hour >= 12 && entries.length && t.na.complete && t.na.sum > m.naMax)
-      notes.push([3, `Sodium is past ${m.naMax} mg. Expect some water-weight bounce on the scale tomorrow.`]);
 
     notes.sort((a, b) => b[0] - a[0]);
     return notes.length ? notes[0][1] : null;
+  }
+
+  // ---- Food types, read from entry names (photo entries list every item). Rough by design. ----
+  const NOT_MEAT = /\b(turkey|chicken|veggie|vegan|plant|impossible|beyond|black bean|salmon|tuna|mushroom|tofu|seitan)\b/i;
+  const TAGS = {
+    redMeat: { re: /\b(beef|steak|steaks|burgers?|hamburgers?|cheeseburgers?|ribeye|sirloin|brisket|pork|ham|lamb|veal|venison|bison|meatballs?|meatloaf|carne asada|barbacoa|short ribs?|ribs|pulled pork|chorizo|bacon|pot roast|filet mignon|gyro|al pastor|carnitas|pastrami|corned beef|kielbasa|bratwurst|hot ?dogs?|pepperoni|salami|prosciutto)\b/i, not: NOT_MEAT },
+    processed: { re: /\b(bacon|sausages?|hot ?dogs?|bratwurst|brats?|pepperoni|salami|deli|lunch ?meat|ham|bologna|jerky|chorizo|prosciutto|spam|pastrami|corned beef|kielbasa|slim jim)\b/i },
+    fish: { re: /\b(fish|salmon|tuna|cod|tilapia|shrimp|sushi|poke|mahi|halibut|trout|sardines?|swordfish|mackerel|catfish|crab|lobster|scallops?|ahi|anchov(y|ies)|seafood)\b/i, not: /\b(fish ?oil|goldfish|swedish fish)\b/i },
+    mercury: { re: /\b(swordfish|shark|king mackerel|tilefish|bigeye|marlin|orange roughy)\b/i },
+    tuna: { re: /\b(tuna|ahi)\b/i },
+    friedFast: { re: /\b(fried|fries|tenders|nuggets|onion rings|tempura|mozzarella sticks|donuts?|doughnuts?|mcdonald'?s?|wendy'?s|taco bell|chick-?fil-?a|burger king|popeyes|kfc|sonic|five guys|arby'?s|whataburger|raising cane'?s|canes|domino'?s|pizza hut|papa john'?s|little caesars|jack in the box|white castle|culver'?s|dairy queen)\b/i, not: /\b(air ?fried|stir ?fry|stir ?fried)\b/i },
+    alcohol: { re: /\b(beers?|wine|vodka|whiske?y|bourbon|tequila|rum|margaritas?|cocktails?|ipa|lager|white claw|truly|high noon|hard seltzer|mimosas?|sake|cider|twisted tea|mike'?s hard|seagrams?)\b/i, not: /\b(root beer|ginger beer|cider vinegar|rum raisin|wine vinegar)\b/i },
+    sugaryDrink: { re: /\b(soda|coke|pepsi|sprite|dr\.? ?pepper|mountain dew|mtn dew|fanta|juice|lemonade|sweet tea|slushie|slurpee|frappuccino|milkshake|shake|smoothie|arizona)\b/i, not: /\b(diet|zero|sugar[- ]?free|unsweetened|protein|light)\b/i },
+    produce: { re: /\b(salad|vegetables?|veggies?|broccoli|spinach|kale|lettuce|carrots?|peppers?|tomato(es)?|cucumbers?|green beans|asparagus|zucchini|cauliflower|brussels|cabbage|onions?|mushrooms?|fruit|apples?|bananas?|berr(y|ies)|strawberr(y|ies)|blueberr(y|ies)|raspberr(y|ies)|oranges?|grapes|pineapple|mango|peach(es)?|pears?|watermelon|melon|avocado|guacamole|sweet potato(es)?|beans|lentils|chickpeas|edamame|squash|corn|peas|celery|kiwi|cherries|clementines?|plums?)\b/i, not: /\b(pepperoni|fruit snacks?|fruit loops|apple juice|orange juice|apple pie|banana bread)\b/i },
+  };
+  // Caffeine, typical mg per serving. Order matters: first match wins.
+  const CAFFEINE = [
+    [/\b(bang|reign)\b/i, 300], [/\bred ?bull\b/i, 80], [/\bmonster\b/i, 160],
+    [/\b(alani|celsius|ghost|c4|prime energy|3d|energy drink|energy)\b/i, 200],
+    [/\b(pre ?-?workout)\b/i, 200], [/\bcold brew\b/i, 200], [/\b(americano|latte|cappuccino|flat white|macchiato|mocha)\b/i, 130],
+    [/\bespresso\b/i, 65], [/\bcoffee\b/i, 95], [/\b(diet coke|coke|pepsi|dr\.? ?pepper|mountain dew|mtn dew)\b/i, 40], [/\b(green tea|black tea|iced tea|sweet tea|matcha)\b/i, 40],
+  ];
+  // Leading count like "2 beers" or "beer x2"; capped so a typo can't explode the totals.
+  function qty(name) {
+    const m = String(name).match(/^\s*(\d{1,2})\s*x?\s+\D/i) || String(name).match(/\bx\s*(\d{1,2})\b/i);
+    const n = m ? Number(m[1]) : 1;
+    return n >= 1 && n <= 12 ? n : 1;
+  }
+  // Tags for one entry. Photo entries join item names with ", " so each item is checked.
+  function foodTags(name) {
+    const out = {};
+    if (!name) return out;
+    for (const part of String(name).split(/,\s*|\s+and\s+|\s+with\s+|\s*\+\s*/i)) {
+      const q = qty(part);
+      for (const [tag, r] of Object.entries(TAGS)) {
+        if (r.re.test(part) && !(r.not && r.not.test(part))) out[tag] = (out[tag] || 0) + q;
+      }
+      if (out.redMeat && /\b(turkey|chicken)\b/i.test(part) && /\b(burger|meatball|bacon|sausage|ham|hot ?dog|pepperoni)\b/i.test(part)) delete out.redMeat;
+      for (const [re, mg] of CAFFEINE) {
+        if (re.test(part) && !/\b(decaf|caffeine[- ]free)\b/i.test(part)) { out.caffeine = (out.caffeine || 0) + mg * q; break; }
+      }
+    }
+    return out;
+  }
+  function tagTotals(entries) {
+    const t = {};
+    for (const e of entries || []) for (const [k, v] of Object.entries(foodTags(e.name))) t[k] = (t[k] || 0) + v * sv(e);
+    return t;
+  }
+
+  // ---- Heads-up concerns: rule-based, plain wording. Each item: {level:'concern'|'watch', title, detail} ----
+  function dayConcerns(day, pl) {
+    const out = [];
+    const es = (day && day.entries) || [];
+    if (!es.length || !pl) return out;
+    const t = totals(es), m = pl.macros;
+    const atLeast = tt => tt.complete ? '' : 'at least ';
+    if (t.na.known && t.na.sum > m.naMax)
+      out.push({ level: t.na.sum > m.naMax * 1.5 ? 'concern' : 'watch', title: 'Sodium is high today', detail: `${atLeast(t.na)}${Math.round(t.na.sum).toLocaleString('en-US')} mg, limit is ${m.naMax.toLocaleString('en-US')}. Expect some water weight on the scale tomorrow.` });
+    if (t.sf.known && t.sf.sum > m.sfMax)
+      out.push({ level: 'watch', title: 'Saturated fat is over', detail: `${atLeast(t.sf)}${Math.round(t.sf.sum)} g today, aim to stay under ${m.sfMax} g.` });
+    if (t.sug.known && t.kcal.sum > 0 && t.sug.sum >= 50 && t.sug.sum * 4 > t.kcal.sum * 0.25)
+      out.push({ level: 'watch', title: 'Sugar is a big share of today', detail: `${Math.round(t.sug.sum)} g of sugar, about ${Math.round(t.sug.sum * 4 / t.kcal.sum * 100)}% of today's calories.` });
+    const withMacros = es.filter(e => isNum(e.p)).length;
+    if (es.length >= 2 && withMacros < es.length / 2)
+      out.push({ level: 'watch', title: 'Most entries have no macros', detail: `Only ${withMacros} of ${es.length} entries have protein filled in, so today's macros are undercounted.` });
+    const tg = tagTotals(es);
+    if (tg.caffeine > 400)
+      out.push({ level: tg.caffeine > 600 ? 'concern' : 'watch', title: 'A lot of caffeine today', detail: `About ${Math.round(tg.caffeine / 10) * 10} mg (estimated from what you logged). 400 mg a day is the usual upper limit for adults.` });
+    const late = es.find(e => foodTags(e.name).caffeine && new Date(e.t).getHours() >= 16);
+    if (late)
+      out.push({ level: 'watch', title: 'Caffeine after 4 pm', detail: `${late.name} was logged late in the day. Caffeine lasts hours and can cut into tonight's sleep and tomorrow's recovery.` });
+    if (tg.alcohol >= 4)
+      out.push({ level: 'concern', title: `${tg.alcohol} drinks today`, detail: 'Alcohol slows muscle repair and recovery, and the calories add up fast. Water in between helps.' });
+    if (tg.mercury)
+      out.push({ level: 'watch', title: 'High-mercury fish', detail: 'Swordfish, shark, king mackerel, tilefish and bigeye tuna carry the most mercury. Fine now and then, not every week.' });
+    return out;
+  }
+
+  function rangeConcerns(days, keys, pl, settings, weighins) {
+    const out = [];
+    if (!pl) return out;
+    const m = pl.macros;
+    const logged = keys.filter(k => isLogged(days[k]));
+    const unlogged = keys.length - logged.length;
+    if (keys.length >= 5 && unlogged >= Math.max(2, Math.ceil(keys.length * 0.3)))
+      out.push({ level: 'watch', title: 'Gaps in logging', detail: `${unlogged} of ${keys.length} days weren't logged, so averages here are less reliable.` });
+    if (logged.length < 3) return out;
+    const tot = logged.map(k => totals(days[k].entries));
+    const avg = tot.reduce((s, t) => s + t.kcal.sum, 0) / logged.length;
+    if (avg < pl.floor)
+      out.push({ level: 'concern', title: 'Eating below your floor', detail: `You averaged ${Math.round(avg).toLocaleString('en-US')} kcal on logged days, under your floor of ${pl.floor.toLocaleString('en-US')}. This low makes it hard to keep or build muscle.` });
+    const pDays = tot.filter(t => t.p.complete);
+    const pShort = pDays.filter(t => t.p.sum < m.p * 0.8).length;
+    if (pDays.length >= 3 && pShort >= Math.ceil(pDays.length / 2))
+      out.push({ level: 'concern', title: 'Protein keeps coming up short', detail: `Under 80% of your ${m.p} g target on ${pShort} of ${pDays.length} days. For a recomp, this is the one to fix first.` });
+    const naOver = tot.filter(t => t.na.known && t.na.sum > m.naMax).length;
+    if (naOver >= 3) out.push({ level: 'watch', title: 'Sodium is often high', detail: `Over ${m.naMax.toLocaleString('en-US')} mg on ${naOver} days.` });
+    const sfOver = tot.filter(t => t.sf.known && t.sf.sum > m.sfMax).length;
+    if (sfOver >= 3) out.push({ level: 'watch', title: 'Saturated fat is often over', detail: `Over ${m.sfMax} g on ${sfOver} days.` });
+    const fDays = tot.filter(t => t.fib.known);
+    if (fDays.length >= 3) {
+      const fa = fDays.reduce((s, t) => s + t.fib.sum, 0) / fDays.length;
+      if (fa < m.fib * 0.5) out.push({ level: 'watch', title: 'Fiber is low', detail: `About ${Math.round(fa)} g a day vs a ${m.fib} g goal. More vegetables, fruit, beans or oats would help, and keep you fuller.` });
+    }
+    const we = logged.filter(k => [0, 6].includes(parseKey(k).getDay()));
+    const wd = logged.filter(k => ![0, 6].includes(parseKey(k).getDay()));
+    if (we.length >= 1 && wd.length >= 2) {
+      const a = ks => ks.reduce((s, k) => s + totals(days[k].entries).kcal.sum, 0) / ks.length;
+      const diff = a(we) - a(wd);
+      if (diff > 500) out.push({ level: 'watch', title: 'Weekends run higher', detail: `Weekend days averaged about ${Math.round(diff / 50) * 50} kcal more than weekdays.` });
+    }
+    const goal = (settings && settings.waterGoalOz) || 0;
+    if (goal > 0) {
+      const low = logged.filter(k => { const d = days[k]; const g = isNum(d.goalWater) ? d.goalWater : goal; return waterOz(d) < g * 0.7; }).length;
+      if (low >= Math.ceil(logged.length * 0.6)) out.push({ level: 'watch', title: 'Water is usually behind', detail: `Under 70% of your goal on ${low} of ${logged.length} logged days.` });
+    }
+    // Food types (by entry name)
+    const allE = logged.flatMap(k => days[k].entries);
+    const tg = tagTotals(allE);
+    const per = v => (v || 0) / logged.length * 7;
+    const span = `${logged.length} logged day${logged.length > 1 ? 's' : ''}`;
+    if (per(tg.redMeat) >= 4)
+      out.push({ level: per(tg.redMeat) >= 7 ? 'concern' : 'watch', title: 'Lots of red meat', detail: `Red meat shows up ${tg.redMeat} times in ${span}. Common guidance is about 3 servings a week or less. Chicken, fish, eggs, Greek yogurt or beans can cover the protein.` });
+    if (per(tg.processed) >= 3)
+      out.push({ level: per(tg.processed) >= 6 ? 'concern' : 'watch', title: 'Processed meat adds up', detail: `Bacon, sausage, deli meat, jerky and similar: ${tg.processed} times in ${span}. This is the type of meat most tied to long-term health risk, so it's best kept occasional.` });
+    if (per(tg.tuna) >= 3)
+      out.push({ level: 'watch', title: 'Lots of tuna', detail: `Tuna ${tg.tuna} times in ${span}. Canned light tuna is the low-mercury kind. Albacore and ahi have more, so about once a week for those.` });
+    if (tg.mercury)
+      out.push({ level: 'watch', title: 'High-mercury fish', detail: `Logged ${tg.mercury} time${tg.mercury > 1 ? 's' : ''}. Swordfish, shark, king mackerel, tilefish and bigeye tuna carry the most mercury. Salmon, shrimp, cod and light tuna are better regulars.` });
+    if (logged.length >= 10 && !tg.fish)
+      out.push({ level: 'watch', title: 'No fish lately', detail: 'None in what you logged. About two servings a week is a common goal for omega-3s. Salmon, sardines and trout are the best sources.' });
+    if (per(tg.friedFast) >= 4)
+      out.push({ level: 'watch', title: 'Fried or fast food is frequent', detail: `${tg.friedFast} times in ${span}. These are hard to fit in a deficit and usually low in protein for the calories.` });
+    if (per(tg.alcohol) >= 7)
+      out.push({ level: per(tg.alcohol) >= 14 ? 'concern' : 'watch', title: 'Drinks add up', detail: `About ${tg.alcohol} drinks in ${span}. Alcohol slows recovery and fat loss, and the calories don't fill you up.` });
+    if (per(tg.sugaryDrink) >= 5)
+      out.push({ level: 'watch', title: 'Sugary drinks', detail: `${tg.sugaryDrink} in ${span}. These are the easiest calories to cut, since they don't keep you full. Zero-sugar versions are a straight swap.` });
+    const cafDays = logged.filter(k => (tagTotals(days[k].entries).caffeine || 0) > 400).length;
+    if (cafDays >= 3)
+      out.push({ level: 'watch', title: 'High caffeine most days', detail: `Over about 400 mg on ${cafDays} of ${logged.length} logged days (estimated from drink names).` });
+    if (logged.length >= 4) {
+      const pDays = logged.filter(k => tagTotals(days[k].entries).produce).length;
+      if (pDays < logged.length / 2)
+        out.push({ level: 'watch', title: 'Few fruits and vegetables', detail: `They show up on ${pDays} of ${logged.length} logged days. This counts by food name, so mixed dishes may hide some. They help with fiber and fullness in a deficit.` });
+    }
+    // Weight trend checks
+    const tr = weightTrend(weighins || []);
+    const r = trendRate(tr);
+    if (r !== null && tr.length) {
+      const cur = tr[tr.length - 1].trend;
+      if (r * 7 < -0.01 * cur * 1.1)
+        out.push({ level: 'concern', title: 'Losing weight fast', detail: `Your trend is dropping about ${Math.abs(r * 7).toFixed(1)} lb a week, more than 1% of body weight. That raises the odds of losing muscle. Consider eating a little more.` });
+      const span = keys.filter(k => k >= tr[0].date);
+      if (logged.length >= 10 && span.length >= 14) {
+        const first = tr.find(x => x.date >= keys[0]) || tr[0];
+        const actual = first.trend - cur;
+        const est = logged.reduce((s, k) => s + dayBudget(days[k], pl, settings).deficit, 0) / KCAL_PER_LB;
+        if (est - actual > 2 && est > actual * 2)
+          out.push({ level: 'watch', title: 'Scale is behind the estimate', detail: `Your logs suggest about ${est.toFixed(1)} lb of fat lost, but the scale trend shows ${actual.toFixed(1)} lb. Some of that can be muscle gain or water. If it keeps happening, check for missed calories or lower workout eat-back.` });
+      }
+    }
+    return out;
   }
 
   // Format a nutrient total with coverage, e.g. "14g · 5 of 7"
@@ -498,7 +672,7 @@ const Core = (() => {
     LB_KG, OZ_ML, KCAL_PER_LB, NUTRIENTS, dkey, parseKey, addDays, daysBetween, isNum,
     bmr, plannedExercisePerDay, plan, macroTargets, totals, dayBudget, rangeSummary, rolling7,
     weightTrend, trendRate, projectGoal, streak, coach, coverage, normalizeEstimate, combineItems,
-    csv, isLogged, validateImport, sumBy, waterOz,
+    csv, sv, isLogged, validateImport, sumBy, waterOz, dayConcerns, rangeConcerns, foodTags, tagTotals,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
@@ -645,16 +819,17 @@ function nutrientTable(t, pl) {
   }).join('')}</table>`;
 }
 function entryRow(e, k) {
-  const bits = ['p', 'c', 'f'].map(n => C.isNum(e[n]) ? `${n.toUpperCase()} ${fmt(e[n])}` : null).filter(Boolean).join(' · ');
+  const m = C.sv(e);
+  const bits = ['p', 'c', 'f'].map(n => C.isNum(e[n]) ? `${n.toUpperCase()} ${fmt(e[n] * m)}` : null).filter(Boolean).join(' · ');
   const time = new Date(e.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const drink = C.isNum(e.drinkOz) ? ` · ${fmt(wShow(e.drinkOz))} ${wu()} water` : '';
-  return `<li><button class="item" data-edit="${e.id}" data-day="${k}"><span class="grow"><span class="nm">${esc(e.name || 'Quick add')}${e.est && e.est.kcal ? '<span class="tag">est</span>' : ''}</span><span class="meta">${time}${bits ? ' · ' + bits : ''}${drink}</span></span><span class="kc num">${fmt(e.kcal)}</span></button></li>`;
+  const drink = C.isNum(e.drinkOz) ? ` · ${fmt(wShow(e.drinkOz * m))} ${wu()} water` : '';
+  return `<li><button class="item" data-edit="${e.id}" data-day="${k}"><span class="grow"><span class="nm">${esc(e.name || 'Quick add')}${m !== 1 ? ` <span class="mute" style="font-weight:500">×${fmtSv(m)}</span>` : ''}${e.est && e.est.kcal ? '<span class="tag">est</span>' : ''}</span><span class="meta">${time}${bits ? ' · ' + bits : ''}${drink}</span></span><span class="kc num">${fmt(e.kcal * m)}</span></button></li>`;
 }
 function entriesBlock(k, d) {
   const es = (d && d.entries) || [];
   if (!es.length) return `<p class="empty">Nothing logged yet. Tap + to add food.</p>`;
   const by = {}; es.slice().sort((a, b) => a.t - b.t).forEach(e => (by[e.meal || 'snack'] ||= []).push(e));
-  return MEALS.filter(m => by[m]).map(m => `<div class="meal-h"><span>${cap(m)}</span><span class="num">${fmt(by[m].reduce((s, e) => s + (e.kcal || 0), 0))}</span></div><ul class="list">${by[m].map(e => entryRow(e, k)).join('')}</ul>`).join('');
+  return MEALS.filter(m => by[m]).map(m => `<div class="meal-h"><span>${cap(m)}</span><span class="num">${fmt(C.totals(by[m]).kcal.sum)}</span></div><ul class="list">${by[m].map(e => entryRow(e, k)).join('')}</ul>`).join('');
 }
 function waterBlock(k) {
   const d = S.days[k]; const oz = C.waterOz(d); const g = waterGoal(k);
@@ -676,6 +851,22 @@ function bindCommon(root) {
   root.querySelectorAll('[data-wo]').forEach(b => b.onclick = () => { const d = day(b.dataset.day); openWorkout(b.dataset.day, d.workouts.find(x => x.id === b.dataset.wo)); });
   root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   root.querySelectorAll('[data-addwo]').forEach(b => b.onclick = () => openWorkout(b.dataset.addwo));
+}
+
+// ---------- Heads up ----------
+function headsHTML(items, title, max = 3) {
+  if (!items.length) return '';
+  const order = { concern: 0, watch: 1 };
+  items = items.slice().sort((a, b) => order[a.level] - order[b.level]);
+  const li = x => `<li><span class="lvl ${x.level}">${x.level === 'concern' ? 'Concern' : 'Watch'}</span><b>${esc(x.title)}</b><p>${esc(x.detail)}</p></li>`;
+  const rest = items.slice(max);
+  return `<div class="card"><h2>${title}</h2><ul class="heads">${items.slice(0, max).map(li).join('')}</ul>
+    ${rest.length ? `<details class="more"><summary>Show ${rest.length} more</summary><ul class="heads">${rest.map(li).join('')}</ul></details>` : ''}</div>`;
+}
+function todayHeads(k, pl) {
+  if (!pl) return [];
+  const past = Array.from({ length: 7 }, (_, i) => C.addDays(k, i - 7));
+  return [...C.dayConcerns(S.days[k], pl), ...C.rangeConcerns(S.days, past, pl, S.settings, S.weighins)];
 }
 
 // ---------- Today ----------
@@ -704,7 +895,7 @@ function renderToday() {
   $('#app').innerHTML = `
   <div class="top"><h1>Today</h1><span class="sub">${now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}${C.streak(S.days, k) > 1 ? ' · ' + C.streak(S.days, k) + '-day streak' : ''}</span></div>
   ${storageOk ? '' : '<div class="warnbox">This browser is not saving data. Export a backup from Settings before closing.</div>'}
-  ${heroHTML}${coachHTML}
+  ${heroHTML}${coachHTML}${headsHTML(todayHeads(k, pl), 'Heads up')}
   <div class="card"><h2>Macros <button class="act" data-macros>All nutrients</button></h2>
     <div class="macros">${mac('p', 'Protein', m && m.p)}${mac('c', 'Carbs', m && m.c)}${mac('f', 'Fat', m && m.f)}${mac('fib', 'Fiber', m && m.fib)}</div>
     ${cov ? '<p class="hint" style="margin:10px 0 0">Some entries are missing macros. Tap for details.</p>' : ''}</div>
@@ -745,7 +936,7 @@ function renderLog() {
   ${!t.n ? '<p class="hint" style="margin:12px 0 0;text-align:center">Not logged. This day is left out of averages and deficit math.</p>' : ''}</div>
   <div class="card"><h2>Food <span class="row"><button class="act" id="copy">Copy previous day</button></span></h2>${entriesBlock(k, d)}
     ${t.n ? `<details class="more"><summary>Nutrient totals</summary>${nutrientTable(t, pl)}</details>` : ''}</div>
-  <div class="card"><h2>Water</h2>${waterBlock(k)}${d && d.entries.some(e => C.isNum(e.drinkOz)) ? `<p class="hint" style="margin:10px 0 0">Includes drinks: ${d.entries.filter(e => C.isNum(e.drinkOz)).map(e => esc(e.name || 'Drink') + ' ' + fmt(wShow(e.drinkOz)) + ' ' + wu()).join(', ')}. Edit them in Food.</p>` : ''}${d && d.water.length ? `<details class="more"><summary>Edit water entries (${d.water.length})</summary><ul class="list">${d.water.map(w => `<li><span class="grow num">${fmt(wShow(w.oz))} ${wu()} <span class="meta">${new Date(w.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span><button class="btn sm" data-wedit="${w.id}">Edit</button><button class="btn sm danger" data-wdel="${w.id}">Delete</button></li>`).join('')}</ul></details>` : ''}</div>
+  <div class="card"><h2>Water</h2>${waterBlock(k)}${d && d.entries.some(e => C.isNum(e.drinkOz)) ? `<p class="hint" style="margin:10px 0 0">Includes drinks: ${d.entries.filter(e => C.isNum(e.drinkOz)).map(e => esc(e.name || 'Drink') + ' ' + fmt(wShow(e.drinkOz * C.sv(e))) + ' ' + wu()).join(', ')}. Edit them in Food.</p>` : ''}${d && d.water.length ? `<details class="more"><summary>Edit water entries (${d.water.length})</summary><ul class="list">${d.water.map(w => `<li><span class="grow num">${fmt(wShow(w.oz))} ${wu()} <span class="meta">${new Date(w.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span><button class="btn sm" data-wedit="${w.id}">Edit</button><button class="btn sm danger" data-wdel="${w.id}">Delete</button></li>`).join('')}</ul></details>` : ''}</div>
   <div class="card"><h2>Workouts <button class="act" data-addwo="${k}">Add</button></h2>${workoutsBlock(k)}</div>
   <div class="card"><h2>This day</h2>
     <label class="field"><span>Whoop total calories (optional)</span><input class="in" id="whoop" inputmode="numeric" placeholder="e.g. 3100" value="${d && C.isNum(d.whoop) ? d.whoop : ''}"></label>
@@ -783,12 +974,26 @@ function stampFor(k) { const now = new Date(); if (k === todayKey()) return now.
 function mealChips(sel) { return `<div class="chips" role="group" aria-label="Meal">${MEALS.map(m => `<button type="button" class="chip" data-meal="${m}" aria-pressed="${m === sel}">${cap(m)}</button>`).join('')}</div>`; }
 function bindChips(sh, attr, onPick) { sh.querySelectorAll(`[data-${attr}]`).forEach(b => b.onclick = () => { sh.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset[attr]); }); }
 
+const fmtSv = n => (Math.round(n * 100) / 100).toString();
+function servingsHTML(v = 1, label = 'Servings') {
+  return `<div class="field"><span>${label}</span><div class="svs"><button type="button" class="btn" data-sv="-" aria-label="Fewer servings">−</button><input class="in" id="svn" inputmode="decimal" value="${fmtSv(v)}" aria-label="Servings"><button type="button" class="btn" data-sv="+" aria-label="More servings">+</button></div><div class="svtot" id="svt"></div></div>`;
+}
+function bindServings(sh, onChange) {
+  const inp = sh.querySelector('#svn');
+  const get = () => { const n = numOrNull(inp.value); return n && n > 0 ? n : 1; };
+  const step = d => { let n = get(); n = d > 0 ? (n < 1 ? Math.min(1, n + 0.25) : Math.floor(n) + 1) : (n <= 1 ? Math.max(0.25, n - 0.25) : Math.ceil(n) - 1); inp.value = fmtSv(n); onChange(n); };
+  sh.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => step(b.dataset.sv === '+' ? 1 : -1));
+  inp.oninput = () => onChange(get());
+  onChange(get());
+  return get;
+}
 function addEntry(k, e, silent) {
   const d = day(k, true);
   const full = { id: uid(), t: stampFor(k), meal: defaultMeal(new Date(stampFor(k))), name: '', est: {}, ...e };
   for (const n of C.NUTRIENTS) if (!C.isNum(full[n])) full[n] = null;
+  if (!(C.isNum(full.servings) && full.servings > 0 && full.servings !== 1)) delete full.servings;
   d.entries.push(full); save(); render();
-  if (!silent) toast(`Added ${fmt(full.kcal)} kcal${C.isNum(full.drinkOz) ? ' + ' + fmt(wShow(full.drinkOz)) + ' ' + wu() + ' water' : ''}`, () => { const dd = day(k); if (dd) { dd.entries = dd.entries.filter(x => x.id !== full.id); pruneDay(k); save(); render(); } });
+  if (!silent) toast(`Added ${fmt(full.kcal * C.sv(full))} kcal${C.isNum(full.drinkOz) ? ' + ' + fmt(wShow(full.drinkOz * C.sv(full))) + ' ' + wu() + ' water' : ''}`, () => { const dd = day(k); if (dd) { dd.entries = dd.entries.filter(x => x.id !== full.id); pruneDay(k); save(); render(); } });
   return full;
 }
 
@@ -812,7 +1017,8 @@ function openEntry(k, e) {
   let meal = e ? (e.meal || 'snack') : defaultMeal(new Date(stampFor(k)));
   sheet(`<h3>${editing ? 'Edit food' : 'Add food'}</h3><form id="f">
     <label class="field"><span>Name (optional)</span><input class="in" id="nm" value="${esc(e ? e.name : '')}" placeholder="e.g. Chicken burrito" autocomplete="off"></label>
-    <label class="field"><span>Calories${e && e.est && e.est.kcal ? ' <span class="tag">est</span>' : ''}</span><input class="in" data-n="kcal" inputmode="decimal" value="${e && C.isNum(e.kcal) ? e.kcal : ''}" ${editing ? '' : 'autofocus'} required></label>
+    <label class="field"><span>Calories per serving${e && e.est && e.est.kcal ? ' <span class="tag">est</span>' : ''}</span><input class="in" data-n="kcal" inputmode="decimal" value="${e && C.isNum(e.kcal) ? e.kcal : ''}" ${editing ? '' : 'autofocus'} required></label>
+    ${servingsHTML(e ? C.sv(e) : 1)}
     ${mealChips(meal)}${nutrientInputs(e)}
     <label class="toggle"><span>It's a drink (counts toward water)</span><input type="checkbox" id="dk" ${e && C.isNum(e.drinkOz) ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--red)"></label>
     <label class="field" id="dkf" ${e && C.isNum(e.drinkOz) ? '' : 'hidden'}><span>Amount (${wu()})</span><input class="in" id="dko" inputmode="decimal" placeholder="${wu() === 'ml' ? '355' : '12'}" value="${e && C.isNum(e.drinkOz) ? wShow(e.drinkOz) : ''}"></label>
@@ -822,6 +1028,11 @@ function openEntry(k, e) {
     <button class="btn pri block">${editing ? 'Save changes' : 'Add'}</button>
     ${editing ? '<div style="height:10px"></div><button type="button" class="btn block danger" id="del">Delete entry</button>' : ''}</form>`, sh => {
     bindChips(sh, 'meal', m => meal = m);
+    const kIn = sh.querySelector('[data-n=kcal]');
+    let svCount = 1;
+    const showTot = () => { const k0 = numOrNull(kIn.value); sh.querySelector('#svt').textContent = svCount !== 1 ? (k0 !== null ? `${fmtSv(svCount)} × ${fmt(k0)} = ${fmt(k0 * svCount)} kcal` : `${fmtSv(svCount)} servings`) : 'Nutrients below are per serving'; };
+    const getSv = bindServings(sh, n => { svCount = n; showTot(); });
+    kIn.addEventListener('input', showTot);
     sh.querySelector('#dk').onchange = ev => { sh.querySelector('#dkf').hidden = !ev.target.checked; if (ev.target.checked) sh.querySelector('#dko').focus(); };
     sh.querySelector('#f').onsubmit = ev => {
       ev.preventDefault();
@@ -834,11 +1045,11 @@ function openEntry(k, e) {
       if (editing) {
         const est = { ...(e.est || {}) };
         for (const n of C.NUTRIENTS) if (vals[n] !== e[n]) delete est[n]; // a number you typed replaces the estimate
-        Object.assign(e, vals, { name, meal, est, drinkOz });
+        Object.assign(e, vals, { name, meal, est, drinkOz, servings: getSv() }); if (e.servings === 1) delete e.servings;
         const nk = sh.querySelector('#dt').value;
         if (nk && nk !== k) { const src = day(k); src.entries = src.entries.filter(x => x.id !== e.id); pruneDay(k); const dst = day(nk, true); const old = new Date(e.t); const nd = C.parseKey(nk); nd.setHours(old.getHours(), old.getMinutes()); e.t = nd.getTime(); dst.entries.push(e); }
         save(); closeSheet(); render(); toast('Saved');
-      } else { closeSheet(); addEntry(k, { name, meal, ...vals, drinkOz }); }
+      } else { closeSheet(); addEntry(k, { name, meal, ...vals, drinkOz, servings: getSv() }); }
     };
     if (editing) sh.querySelector('#del').onclick = () => { closeSheet(); deleteEntry(k, e.id); };
   });
@@ -867,14 +1078,16 @@ function openFoods(k) {
   const saved = S.foods.slice().sort((a, b) => a.name.localeCompare(b.name));
   const rec = recents().filter(r => !saved.some(s => s.name.toLowerCase() === r.name.toLowerCase()));
   const row = (f, src) => `<li><button class="item" data-pick="${src}:${f.id}"><span class="grow"><span class="nm">${esc(f.name)}</span><span class="meta">${['p', 'c', 'f'].map(n => C.isNum(f[n]) ? n.toUpperCase() + ' ' + fmt(f[n]) : null).filter(Boolean).concat(C.isNum(f.drinkOz) ? [fmt(wShow(f.drinkOz)) + ' ' + wu() + ' water'] : []).join(' · ')}</span></span><span class="kc num">${fmt(f.kcal)}</span></button>${src === 's' ? `<button class="btn sm danger" data-fdel="${f.id}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}</li>`;
-  sheet(`<h3>Saved & recent</h3><p class="hint">Tap to log it now. Meal is set by time of day; edit it afterwards if needed.</p>
+  sheet(`<h3>Saved & recent</h3>${servingsHTML(1, 'Servings for the next tap')}<p class="hint">Tap a food to log it. Meal is set by time of day; edit it afterwards if needed.</p>
     ${saved.length ? `<div class="meal-h">Saved</div><ul class="list">${saved.map(f => row(f, 's')).join('')}</ul>` : ''}
     ${rec.length ? `<div class="meal-h">Recent</div><ul class="list">${rec.map(f => row(f, 'r')).join('')}</ul>` : ''}
     ${!saved.length && !rec.length ? '<p class="empty">Nothing here yet. Foods with a name show up here after you log them, and you can save favorites from the food form.</p>' : ''}`, sh => {
+    const getSv = bindServings(sh, n => { sh.querySelector('#svt').textContent = n === 1 ? '' : `Next food is logged ×${fmtSv(n)}`; });
     sh.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
       const [src, id] = b.dataset.pick.split(':');
       const f = src === 's' ? S.foods.find(x => x.id === id) : rec.find(x => x.id === id);
       if (!f) return; const e = { name: f.name, est: { ...(f.est || {}) }, drinkOz: C.isNum(f.drinkOz) ? f.drinkOz : null }; for (const n of C.NUTRIENTS) e[n] = f[n];
+      e.servings = getSv();
       closeSheet(); addEntry(k, e);
     });
     sh.querySelectorAll('[data-fdel]').forEach(b => b.onclick = () => { S.foods = S.foods.filter(x => x.id !== b.dataset.fdel); save(); openFoods(k); });
@@ -885,7 +1098,7 @@ function openCopy(k) {
   if (!pd || !pd.entries.length) { sheet(`<h3>Copy previous day</h3><p class="empty">Nothing was logged on ${C.parseKey(pk).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}.</p><button class="btn block" id="x">Close</button>`, sh => sh.querySelector('#x').onclick = () => closeSheet()); return; }
   const by = {}; pd.entries.forEach(e => (by[e.meal || 'snack'] ||= []).push(e));
   sheet(`<h3>Copy from ${C.parseKey(pk).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}</h3>
-    <div class="menu" style="grid-template-columns:1fr">${MEALS.filter(m => by[m]).map(m => `<button data-cm="${m}"><b>${cap(m)}</b><small>${by[m].length} item${by[m].length > 1 ? 's' : ''} · ${fmt(by[m].reduce((s, e) => s + (e.kcal || 0), 0))} kcal</small></button>`).join('')}
+    <div class="menu" style="grid-template-columns:1fr">${MEALS.filter(m => by[m]).map(m => `<button data-cm="${m}"><b>${cap(m)}</b><small>${by[m].length} item${by[m].length > 1 ? 's' : ''} · ${fmt(C.totals(by[m]).kcal.sum)} kcal</small></button>`).join('')}
     <button class="main" data-cm="all"><b>Whole day</b><small>${pd.entries.length} items · ${fmt(C.totals(pd.entries).kcal.sum)} kcal</small></button></div>`, sh => {
     sh.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => {
       const src = b.dataset.cm === 'all' ? pd.entries : by[b.dataset.cm];
@@ -1038,7 +1251,7 @@ function openPhoto(k) {
   });
 }
 function openReview(k, items, note, userKcal) {
-  let meal = defaultMeal(new Date(stampFor(k)));
+  let meal = defaultMeal(new Date(stampFor(k))); let svR = 1;
   const itemHTML = (it, i) => {
     const f = (n, l) => `<label class="field"><span>${l}${it.est[n] ? ' <span class="tag">est</span>' : ''}</span><input class="in" data-i="${i}" data-n="${n}" inputmode="decimal" placeholder="–" value="${C.isNum(it[n]) ? it[n] : ''}"></label>`;
     return `<div class="card" style="background:var(--s2);padding:12px" data-item="${i}">
@@ -1053,9 +1266,11 @@ function openReview(k, items, note, userKcal) {
       <div id="items">${items.map(itemHTML).join('')}</div>
       <label class="field"><span>Total calories, your number (optional)</span><input class="in" id="uk" inputmode="numeric" placeholder="Estimate: ${fmt(comb.kcal)}" value="${C.isNum(userKcal) ? userKcal : ''}"></label>
       <p class="hint">If you enter a total, it replaces the estimated calories. Macros stay as estimated.</p>
+      ${servingsHTML(svR, 'How many of what\'s pictured did you have?')}
       ${mealChips(meal)}
       <button class="btn pri block" id="ok">Save entry</button><div style="height:10px"></div><button class="btn block" id="cx">Discard</button>`, sh => {
       bindChips(sh, 'meal', m => meal = m);
+      bindServings(sh, n => { svR = n; const c = C.combineItems(items, userKcal); sh.querySelector('#svt').textContent = n !== 1 && C.isNum(c.kcal) ? `${fmtSv(n)} × ${fmt(c.kcal)} = ${fmt(c.kcal * n)} kcal` : ''; });
       sh.querySelectorAll('[data-i]').forEach(inp => inp.oninput = () => {
         const it = items[+inp.dataset.i], n = inp.dataset.n;
         if (n === 'name') it.name = inp.value; else { it[n] = numOrNull(inp.value); delete it.est[n]; }
@@ -1067,7 +1282,7 @@ function openReview(k, items, note, userKcal) {
         const e = C.combineItems(items, userKcal);
         if (!C.isNum(e.kcal)) { toast('Add a calorie number first'); return; }
         const name = items.map(i => i.name.trim()).filter(Boolean).join(', ').slice(0, 120);
-        closeSheet(); addEntry(k, { ...e, name, meal });
+        closeSheet(); addEntry(k, { ...e, name, meal, servings: svR });
       };
     });
   };
@@ -1160,6 +1375,7 @@ function renderProgress() {
     <div class="tile"><span>Goal date at this pace</span><b class="num" style="font-size:19px">${projTxt}</b><small>${proj && C.isNum(proj.rateWk) ? fmt1(proj.rateWk) + ' lb/week trend' : 'from weight trend'}</small></div>
     <div class="tile"><span>Latest trend weight</span><b class="num">${tr.length ? fmt1(tr[tr.length - 1].trend) + ' lb' : '–'}</b><small>${S.profile.goalLb ? 'goal ' + fmt1(S.profile.goalLb) + ' lb' : 'set a goal in Settings'}</small></div>
   </div>
+  ${headsHTML(pl ? C.rangeConcerns(S.days, keys, pl, S.settings, S.weighins.filter(w => w.date <= last)) : [], 'Things to watch', 4)}
   ${figHTML('fCal', 'Calories vs budget', `<div class="legend"><span><i style="background:var(--red)"></i>Eaten</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>Budget</span>${keys.length > 7 ? '<span><i style="background:var(--c-p);height:2px;vertical-align:3px"></i>7-day average</span>' : ''}<span><i style="background:var(--s3);height:3px;vertical-align:3px"></i>Not logged</span></div>`)}
   ${keys.length >= 14 ? figHTML('fWk', 'Weekly average eaten') : ''}
   ${figHTML('fMac', 'Macros (g)', '<div class="legend"><span><i style="background:var(--c-p)"></i>Protein</span><span><i style="background:var(--c-c)"></i>Carbs</span><span><i style="background:var(--c-f)"></i>Fat</span></div>')}
@@ -1321,6 +1537,7 @@ function renderSettings() {
     <p><b style="color:var(--ink)">4. Daily target</b> = base − deficit, where deficit = weekly rate × 3,500 ÷ 7, capped at about 1% of body weight per week.</p>
     <p><b style="color:var(--ink)">5. Logged workouts</b> add your eat-back share of their calories that day. Because the base has no exercise in it, nothing is counted twice.</p>
     <p><b style="color:var(--ink)">6. Whoop total.</b> If you enter a day's total burn, it replaces base + workouts for that day. Budget = Whoop total − deficit.</p>
+    <p><b style="color:var(--ink)">Heads up.</b> Nutrient limits (sodium, saturated fat, sugar, fiber, protein) come from your logged numbers. Food types (red and processed meat, fish and mercury, caffeine, alcohol, sugary drinks, fried and fast food, fruits and vegetables) are read from entry names, so naming entries makes this work. Caffeine uses typical amounts per drink.</p>
     <p><b style="color:var(--ink)">7. Fat estimate.</b> Daily deficit = (base + counted burn, or Whoop total) − eaten, summed over logged days only, ÷ 3,500. Days you didn't log are left out, never counted as zero.</p></div></div>
   <p class="disc">These are estimates, not medical advice.</p>`;
   bindSettings();
