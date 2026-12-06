@@ -34,12 +34,12 @@ button{cursor:pointer;border:0;background:none;padding:0}
 </head>
 <body>
 <style>
-main{max-width:560px;margin:0 auto;padding:calc(var(--sat) + 14px) 16px calc(var(--sab) + 104px)}
-.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:4px 2px 14px}
+main{max-width:560px;margin:0 auto;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 116px)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:6px 4px 22px}
 .top h1{font-size:28px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
 .top .sub{font-size:14px;color:var(--mute)}
-.card{background:var(--s1);border-radius:var(--r);padding:16px;margin-bottom:12px}
-.card h2{font-size:15px;font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{background:var(--s1);border-radius:20px;padding:20px;margin-bottom:18px}
+.card h2{font-size:17px;font-weight:700;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .card h2 .act{font-size:14px;font-weight:600;color:var(--red2);min-height:44px;padding:0 4px;display:flex;align-items:center}
 .row{display:flex;align-items:center;gap:10px}
 .grow{flex:1}
@@ -80,7 +80,7 @@ nav.tabs .fab svg{stroke:#fff;width:28px;height:28px;stroke-width:2.5}
 .sheet.on{transform:none}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 12px}
 .sheet h3{font-size:20px;margin:0 0 14px;line-height:1.2}
-.field{display:block;margin-bottom:12px}
+.field{display:block;margin-bottom:16px}
 .field>span{display:block;font-size:13px;color:var(--mute);margin-bottom:5px;font-weight:600}
 .in{width:100%;min-height:48px;border-radius:12px;background:var(--s2);border:0;padding:0 14px;font-size:17px;outline:none}
 .in:focus{box-shadow:0 0 0 2px var(--red)}
@@ -110,7 +110,7 @@ details.more>summary::-webkit-details-marker{display:none}
 <div class="toast" id="toast" role="status"><span class="grow" id="toastMsg"></span><button id="toastBtn" hidden>Undo</button></div>
 
 <style>
-.hero{display:flex;flex-direction:column;align-items:center;padding:18px 16px 14px}
+.hero{display:flex;flex-direction:column;align-items:center;padding:28px 20px 22px}
 .ring{position:relative;width:min(240px,64vw);aspect-ratio:1}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-linecap:round}
@@ -120,15 +120,15 @@ details.more>summary::-webkit-details-marker{display:none}
 .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .ring .big{font-size:clamp(40px,13vw,56px);font-weight:800;line-height:1;letter-spacing:-.02em}
 .ring .lbl{font-size:14px;color:var(--mute);margin-top:6px}
-.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:14px;text-align:center}
+.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin-top:24px;text-align:center}
 .eq b{display:block;font-size:19px}
 .eq span{font-size:12px;color:var(--mute)}
-.coach{background:var(--redbg);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;font-size:15px;line-height:1.4}
-.macros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.mac{background:var(--s2);border-radius:12px;padding:10px;text-align:left;min-height:72px}
-.mac b{display:block;font-size:18px}
-.mac span{font-size:12px;color:var(--mute);display:block}
-.bar{height:6px;border-radius:3px;background:var(--s3);margin-top:6px;overflow:hidden}
+.coach{background:var(--redbg);border-radius:20px;padding:18px 20px;margin-bottom:18px;font-size:16px;line-height:1.45}
+.macros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mac{background:var(--s2);border-radius:14px;padding:14px;text-align:left;min-height:88px}
+.mac b{display:block;font-size:22px;margin-top:2px}
+.mac span{font-size:13px;color:var(--mute);display:block}
+.bar{height:6px;border-radius:3px;background:var(--s3);margin-top:10px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ink);border-radius:3px;transition:width .4s}
 .bar i.r{background:var(--red)}
 .ntable{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}
@@ -136,49 +136,49 @@ details.more>summary::-webkit-details-marker{display:none}
 .ntable td:nth-child(2){text-align:right;font-weight:700;white-space:nowrap}
 .ntable tr:nth-child(odd) td{background:transparent}
 .ntable .cov{display:block;font-size:12px;color:var(--mute);font-weight:400}
-.water{display:flex;gap:14px;align-items:center}
+.water{display:flex;gap:18px;align-items:center}
 .wring{width:76px;height:76px;flex:none;position:relative}
 .wring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .wring circle{fill:none;stroke-width:9;stroke-linecap:round}
 .wring .mid{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
-.wbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:1}
+.wbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:1}
 .wbtns .btn{padding:0 6px;font-size:15px}
 .list{margin:0;padding:0;list-style:none}
-.list li{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0}
-.list li+li{margin-top:2px}
+.list li{display:flex;align-items:center;gap:10px;min-height:62px;padding:6px 0}
+.list li+li{margin-top:4px}
 .list .item{flex:1;display:flex;align-items:center;gap:10px;text-align:left;min-height:52px;border-radius:12px;padding:6px 8px;margin:0 -8px;background:transparent}
 .list .item:active{background:var(--s2)}
 .list .nm{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .list .meta{font-size:13px;color:var(--mute)}
 .list .kc{font-weight:700;white-space:nowrap}
-.meal-h{font-size:13px;font-weight:700;color:var(--mute);margin:12px 0 2px;display:flex;justify-content:space-between}
+.meal-h{font-size:13px;font-weight:700;color:var(--mute);margin:20px 0 4px;display:flex;justify-content:space-between}
 .meal-h:first-child{margin-top:0}
 .setup{background:var(--redbg)}
-.datenav{display:flex;align-items:center;gap:6px;margin-bottom:12px}
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:18px}
 .datenav .btn{min-width:48px;padding:0}
 .datenav input{flex:1;text-align:center}
 </style>
 
 <style>
-.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s1);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--s1);border-radius:14px;padding:4px;margin-bottom:18px}
 .seg button{min-height:40px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--s3);color:var(--ink)}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
-.tile{background:var(--s1);border-radius:var(--r);padding:14px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.tile{background:var(--s1);border-radius:20px;padding:18px}
 .tile b{display:block;font-size:24px;font-weight:800;line-height:1.15}
 .tile span{font-size:13px;color:var(--mute)}
-.tile small{display:block;font-size:12px;color:var(--mute);margin-top:4px}
+.tile small{display:block;font-size:12px;color:var(--mute);margin-top:6px}
 .tile.key b{color:var(--red2)}
-.fig{position:relative;height:200px;margin-top:4px}
+.fig{position:relative;height:220px;margin-top:8px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .fig text{font-size:11px;fill:var(--mute)}
-.readout{font-size:13px;color:var(--mute);min-height:20px;margin-bottom:4px}
+.readout{font-size:13px;color:var(--mute);min-height:20px;margin-bottom:6px}
 .readout b{color:var(--ink)}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .set h2{margin-bottom:12px}
 .math{font-size:14px;line-height:1.5}
-.math .ln{display:flex;justify-content:space-between;gap:10px;padding:5px 0}
+.math .ln{display:flex;justify-content:space-between;gap:10px;padding:7px 0}
 .math .ln b{white-space:nowrap}
 .math .tot{font-weight:700;padding-top:8px;margin-top:4px;background:transparent}
 .explain{font-size:14px;line-height:1.55;color:var(--mute)}
@@ -284,6 +284,8 @@ const Core = (() => {
   }
 
   const sumBy = (arr, k) => (arr || []).reduce((s, x) => s + (isNum(x[k]) ? x[k] : 0), 0);
+  // Water for a day = water entries + drinks logged as food.
+  const waterOz = day => !day ? 0 : sumBy(day.water, 'oz') + sumBy(day.entries, 'drinkOz');
   const isLogged = day => !!(day && ((day.entries && day.entries.length) || day.done));
 
   // Budget for one day. Whoop total (if entered) replaces the formula base and
@@ -480,7 +482,7 @@ const Core = (() => {
       const b = dayBudget(d, pl, settings);
       const cell = n => !b.logged ? '' : (t[n].known ? Math.round(t[n].sum * 10) / 10 : '');
       rows.push([k, b.logged ? 1 : 0, cell('kcal'), cell('p'), cell('c'), cell('f'), cell('sf'), cell('fib'), cell('sug'), cell('na'), t.n,
-        Math.round(sumBy(d.water, 'oz')), Math.round(b.burned), isNum(d.whoop) ? d.whoop : '', b.logged ? Math.round(b.budget) : '', b.logged ? Math.round(b.remaining) : ''].join(','));
+        Math.round(waterOz(d)), Math.round(b.burned), isNum(d.whoop) ? d.whoop : '', b.logged ? Math.round(b.budget) : '', b.logged ? Math.round(b.remaining) : ''].join(','));
     }
     return rows.join('\n');
   }
@@ -496,7 +498,7 @@ const Core = (() => {
     LB_KG, OZ_ML, KCAL_PER_LB, NUTRIENTS, dkey, parseKey, addDays, daysBetween, isNum,
     bmr, plannedExercisePerDay, plan, macroTargets, totals, dayBudget, rangeSummary, rolling7,
     weightTrend, trendRate, projectGoal, streak, coach, coverage, normalizeEstimate, combineItems,
-    csv, isLogged, validateImport, sumBy,
+    csv, isLogged, validateImport, sumBy, waterOz,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
@@ -645,7 +647,8 @@ function nutrientTable(t, pl) {
 function entryRow(e, k) {
   const bits = ['p', 'c', 'f'].map(n => C.isNum(e[n]) ? `${n.toUpperCase()} ${fmt(e[n])}` : null).filter(Boolean).join(' · ');
   const time = new Date(e.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  return `<li><button class="item" data-edit="${e.id}" data-day="${k}"><span class="grow"><span class="nm">${esc(e.name || 'Quick add')}${e.est && e.est.kcal ? '<span class="tag">est</span>' : ''}</span><span class="meta">${time}${bits ? ' · ' + bits : ''}</span></span><span class="kc num">${fmt(e.kcal)}</span></button></li>`;
+  const drink = C.isNum(e.drinkOz) ? ` · ${fmt(wShow(e.drinkOz))} ${wu()} water` : '';
+  return `<li><button class="item" data-edit="${e.id}" data-day="${k}"><span class="grow"><span class="nm">${esc(e.name || 'Quick add')}${e.est && e.est.kcal ? '<span class="tag">est</span>' : ''}</span><span class="meta">${time}${bits ? ' · ' + bits : ''}${drink}</span></span><span class="kc num">${fmt(e.kcal)}</span></button></li>`;
 }
 function entriesBlock(k, d) {
   const es = (d && d.entries) || [];
@@ -654,12 +657,12 @@ function entriesBlock(k, d) {
   return MEALS.filter(m => by[m]).map(m => `<div class="meal-h"><span>${cap(m)}</span><span class="num">${fmt(by[m].reduce((s, e) => s + (e.kcal || 0), 0))}</span></div><ul class="list">${by[m].map(e => entryRow(e, k)).join('')}</ul>`).join('');
 }
 function waterBlock(k) {
-  const d = S.days[k]; const oz = C.sumBy(d && d.water, 'oz'); const g = waterGoal(k);
+  const d = S.days[k]; const oz = C.waterOz(d); const g = waterGoal(k);
   const R = 32, L = 2 * Math.PI * R, f = g > 0 ? Math.min(1, oz / g) : 0;
-  const b1 = wu() === 'ml' ? ['+250 ml', 250 / C.OZ_ML] : ['+8 oz', 8], b2 = wu() === 'ml' ? ['+500 ml', 500 / C.OZ_ML] : ['+16 oz', 16];
+  const b1 = wu() === 'ml' ? ['+250 ml', 250 / C.OZ_ML] : ['+8 oz', 8], b2 = wu() === 'ml' ? ['+500 ml', 500 / C.OZ_ML] : ['+16 oz', 16], b3 = wu() === 'ml' ? ['+1 L', 1000 / C.OZ_ML] : ['+32 oz', 32];
   return `<div class="water"><div class="wring"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${R}" stroke="var(--s2)"/><circle cx="38" cy="38" r="${R}" stroke="var(--red)" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - f)}" style="transition:stroke-dashoffset .4s"/></svg><div class="mid num">${r0(f * 100)}%</div></div>
   <div class="grow"><div class="num" style="font-weight:700;margin-bottom:8px">${fmt(wShow(oz))} <span class="mute" style="font-weight:400">of ${fmt(wShow(g))} ${wu()}</span></div>
-  <div class="wbtns"><button class="btn sm" data-water="${b1[1]}" data-day="${k}">${b1[0]}</button><button class="btn sm" data-water="${b2[1]}" data-day="${k}">${b2[0]}</button><button class="btn sm" data-wcustom="${k}">Custom</button></div></div></div>`;
+  <div class="wbtns"><button class="btn sm" data-water="${b1[1]}" data-day="${k}">${b1[0]}</button><button class="btn sm" data-water="${b2[1]}" data-day="${k}">${b2[0]}</button><button class="btn sm" data-water="${b3[1]}" data-day="${k}">${b3[0]}</button><button class="btn sm" data-wcustom="${k}">Custom</button></div></div></div>`;
 }
 function workoutsBlock(k) {
   const d = S.days[k]; const ws = (d && d.workouts) || [];
@@ -688,7 +691,7 @@ function renderToday() {
     heroHTML = `<button class="card hero" id="ringBtn" style="width:100%" aria-label="Show the math for today's budget">
       <div class="ring">${ringSVG(frac, over)}<div class="mid"><div class="big num">${fmt(Math.abs(b.remaining))}</div><div class="lbl">${b.remaining >= 0 ? 'kcal left' : 'kcal over'}</div></div></div>
       <div class="eq"><div><b class="num">${fmt(b.budget)}</b><span>budget</span></div><div><b class="num">${fmt(b.eaten)}</b><span>eaten</span></div><div><b class="num">${b.source.startsWith('whoop') ? 'Whoop' : fmt(b.counted)}</b><span>${b.source.startsWith('whoop') ? 'total used' : 'burn counted'}</span></div></div></button>`;
-    const tip = C.coach({ hour: now.getHours() + now.getMinutes() / 60, day: d, plan: pl, budget: b, waterOz: C.sumBy(d && d.water, 'oz'), waterGoal: waterGoal(k), liftToday: liftToday(k).planned, liftLogged: liftToday(k).logged });
+    const tip = C.coach({ hour: now.getHours() + now.getMinutes() / 60, day: d, plan: pl, budget: b, waterOz: C.waterOz(d), waterGoal: waterGoal(k), liftToday: liftToday(k).planned, liftLogged: liftToday(k).logged });
     if (tip) coachHTML = `<div class="coach">${esc(tip)}</div>`;
   } else {
     heroHTML = `<div class="card hero"><div class="ring">${ringSVG(0, 0)}<div class="mid"><div class="big num">${fmt(t.kcal.sum)}</div><div class="lbl">kcal eaten</div></div></div></div>
@@ -696,7 +699,7 @@ function renderToday() {
   }
   const m = pl && pl.macros;
   const mac = (k, label, goal) => { const v = t[k]; const pct = goal && v.known ? Math.min(100, v.sum / goal * 100) : 0;
-    return `<button class="mac" data-macros><span>${label}</span><b class="num">${v.known ? fmt(v.sum) : '–'}<small class="mute" style="font-size:12px;font-weight:500">${goal ? ' / ' + goal : ''}g</small></b><div class="bar"><i class="${k === 'p' ? 'r' : ''}" style="width:${pct}%"></i></div></button>`; };
+    return `<button class="mac" data-macros><span>${label}</span><b class="num">${v.known ? fmt(v.sum) : '–'}<small class="mute" style="font-size:14px;font-weight:500">${goal ? ' / ' + goal : ''} g</small></b><div class="bar"><i class="${k === 'p' ? 'r' : ''}" style="width:${pct}%"></i></div></button>`; };
   const cov = ['p', 'c', 'f', 'fib'].some(x => t[x].total && !t[x].complete);
   $('#app').innerHTML = `
   <div class="top"><h1>Today</h1><span class="sub">${now.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}${C.streak(S.days, k) > 1 ? ' · ' + C.streak(S.days, k) + '-day streak' : ''}</span></div>
@@ -742,7 +745,7 @@ function renderLog() {
   ${!t.n ? '<p class="hint" style="margin:12px 0 0;text-align:center">Not logged. This day is left out of averages and deficit math.</p>' : ''}</div>
   <div class="card"><h2>Food <span class="row"><button class="act" id="copy">Copy previous day</button></span></h2>${entriesBlock(k, d)}
     ${t.n ? `<details class="more"><summary>Nutrient totals</summary>${nutrientTable(t, pl)}</details>` : ''}</div>
-  <div class="card"><h2>Water</h2>${waterBlock(k)}${d && d.water.length ? `<details class="more"><summary>Edit water entries (${d.water.length})</summary><ul class="list">${d.water.map(w => `<li><span class="grow num">${fmt(wShow(w.oz))} ${wu()} <span class="meta">${new Date(w.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span><button class="btn sm" data-wedit="${w.id}">Edit</button><button class="btn sm danger" data-wdel="${w.id}">Delete</button></li>`).join('')}</ul></details>` : ''}</div>
+  <div class="card"><h2>Water</h2>${waterBlock(k)}${d && d.entries.some(e => C.isNum(e.drinkOz)) ? `<p class="hint" style="margin:10px 0 0">Includes drinks: ${d.entries.filter(e => C.isNum(e.drinkOz)).map(e => esc(e.name || 'Drink') + ' ' + fmt(wShow(e.drinkOz)) + ' ' + wu()).join(', ')}. Edit them in Food.</p>` : ''}${d && d.water.length ? `<details class="more"><summary>Edit water entries (${d.water.length})</summary><ul class="list">${d.water.map(w => `<li><span class="grow num">${fmt(wShow(w.oz))} ${wu()} <span class="meta">${new Date(w.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span></span><button class="btn sm" data-wedit="${w.id}">Edit</button><button class="btn sm danger" data-wdel="${w.id}">Delete</button></li>`).join('')}</ul></details>` : ''}</div>
   <div class="card"><h2>Workouts <button class="act" data-addwo="${k}">Add</button></h2>${workoutsBlock(k)}</div>
   <div class="card"><h2>This day</h2>
     <label class="field"><span>Whoop total calories (optional)</span><input class="in" id="whoop" inputmode="numeric" placeholder="e.g. 3100" value="${d && C.isNum(d.whoop) ? d.whoop : ''}"></label>
@@ -785,7 +788,7 @@ function addEntry(k, e, silent) {
   const full = { id: uid(), t: stampFor(k), meal: defaultMeal(new Date(stampFor(k))), name: '', est: {}, ...e };
   for (const n of C.NUTRIENTS) if (!C.isNum(full[n])) full[n] = null;
   d.entries.push(full); save(); render();
-  if (!silent) toast(`Added ${fmt(full.kcal)} kcal`, () => { const dd = day(k); if (dd) { dd.entries = dd.entries.filter(x => x.id !== full.id); pruneDay(k); save(); render(); } });
+  if (!silent) toast(`Added ${fmt(full.kcal)} kcal${C.isNum(full.drinkOz) ? ' + ' + fmt(wShow(full.drinkOz)) + ' ' + wu() + ' water' : ''}`, () => { const dd = day(k); if (dd) { dd.entries = dd.entries.filter(x => x.id !== full.id); pruneDay(k); save(); render(); } });
   return full;
 }
 
@@ -811,26 +814,31 @@ function openEntry(k, e) {
     <label class="field"><span>Name (optional)</span><input class="in" id="nm" value="${esc(e ? e.name : '')}" placeholder="e.g. Chicken burrito" autocomplete="off"></label>
     <label class="field"><span>Calories${e && e.est && e.est.kcal ? ' <span class="tag">est</span>' : ''}</span><input class="in" data-n="kcal" inputmode="decimal" value="${e && C.isNum(e.kcal) ? e.kcal : ''}" ${editing ? '' : 'autofocus'} required></label>
     ${mealChips(meal)}${nutrientInputs(e)}
+    <label class="toggle"><span>It's a drink (counts toward water)</span><input type="checkbox" id="dk" ${e && C.isNum(e.drinkOz) ? 'checked' : ''} style="width:24px;height:24px;accent-color:var(--red)"></label>
+    <label class="field" id="dkf" ${e && C.isNum(e.drinkOz) ? '' : 'hidden'}><span>Amount (${wu()})</span><input class="in" id="dko" inputmode="decimal" placeholder="${wu() === 'ml' ? '355' : '12'}" value="${e && C.isNum(e.drinkOz) ? wShow(e.drinkOz) : ''}"></label>
     ${editing ? `<label class="field"><span>Date</span><input type="date" class="in" id="dt" value="${k}" max="${todayKey()}"></label>` : ''}
     <label class="toggle"><span>Save to my foods</span><input type="checkbox" id="sv" style="width:24px;height:24px;accent-color:var(--red)"></label>
     <p class="err" id="er" hidden></p>
     <button class="btn pri block">${editing ? 'Save changes' : 'Add'}</button>
     ${editing ? '<div style="height:10px"></div><button type="button" class="btn block danger" id="del">Delete entry</button>' : ''}</form>`, sh => {
     bindChips(sh, 'meal', m => meal = m);
+    sh.querySelector('#dk').onchange = ev => { sh.querySelector('#dkf').hidden = !ev.target.checked; if (ev.target.checked) sh.querySelector('#dko').focus(); };
     sh.querySelector('#f').onsubmit = ev => {
       ev.preventDefault();
+      const dv = numOrNull(sh.querySelector('#dko').value);
+      const drinkOz = sh.querySelector('#dk').checked && dv ? wIn(dv) : null;
       const vals = {}; sh.querySelectorAll('[data-n]').forEach(i => vals[i.dataset.n] = numOrNull(i.value));
       if (vals.kcal === null) { const er = sh.querySelector('#er'); er.hidden = false; er.textContent = 'Calories are needed.'; return; }
       const name = sh.querySelector('#nm').value.trim();
-      if (sh.querySelector('#sv').checked) saveFood({ name: name || 'Food', ...vals });
+      if (sh.querySelector('#sv').checked) saveFood({ name: name || 'Food', ...vals, drinkOz });
       if (editing) {
         const est = { ...(e.est || {}) };
         for (const n of C.NUTRIENTS) if (vals[n] !== e[n]) delete est[n]; // a number you typed replaces the estimate
-        Object.assign(e, vals, { name, meal, est });
+        Object.assign(e, vals, { name, meal, est, drinkOz });
         const nk = sh.querySelector('#dt').value;
         if (nk && nk !== k) { const src = day(k); src.entries = src.entries.filter(x => x.id !== e.id); pruneDay(k); const dst = day(nk, true); const old = new Date(e.t); const nd = C.parseKey(nk); nd.setHours(old.getHours(), old.getMinutes()); e.t = nd.getTime(); dst.entries.push(e); }
         save(); closeSheet(); render(); toast('Saved');
-      } else { closeSheet(); addEntry(k, { name, meal, ...vals }); }
+      } else { closeSheet(); addEntry(k, { name, meal, ...vals, drinkOz }); }
     };
     if (editing) sh.querySelector('#del').onclick = () => { closeSheet(); deleteEntry(k, e.id); };
   });
@@ -846,6 +854,7 @@ function saveFood(f) {
   const i = S.foods.findIndex(x => x.name.toLowerCase() === f.name.toLowerCase());
   const rec = { id: i >= 0 ? S.foods[i].id : uid(), name: f.name };
   for (const n of C.NUTRIENTS) rec[n] = C.isNum(f[n]) ? f[n] : null;
+  rec.drinkOz = C.isNum(f.drinkOz) ? f.drinkOz : null;
   if (i >= 0) S.foods[i] = rec; else S.foods.push(rec);
   save();
 }
@@ -857,7 +866,7 @@ function recents() {
 function openFoods(k) {
   const saved = S.foods.slice().sort((a, b) => a.name.localeCompare(b.name));
   const rec = recents().filter(r => !saved.some(s => s.name.toLowerCase() === r.name.toLowerCase()));
-  const row = (f, src) => `<li><button class="item" data-pick="${src}:${f.id}"><span class="grow"><span class="nm">${esc(f.name)}</span><span class="meta">${['p', 'c', 'f'].map(n => C.isNum(f[n]) ? n.toUpperCase() + ' ' + fmt(f[n]) : null).filter(Boolean).join(' · ')}</span></span><span class="kc num">${fmt(f.kcal)}</span></button>${src === 's' ? `<button class="btn sm danger" data-fdel="${f.id}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}</li>`;
+  const row = (f, src) => `<li><button class="item" data-pick="${src}:${f.id}"><span class="grow"><span class="nm">${esc(f.name)}</span><span class="meta">${['p', 'c', 'f'].map(n => C.isNum(f[n]) ? n.toUpperCase() + ' ' + fmt(f[n]) : null).filter(Boolean).concat(C.isNum(f.drinkOz) ? [fmt(wShow(f.drinkOz)) + ' ' + wu() + ' water'] : []).join(' · ')}</span></span><span class="kc num">${fmt(f.kcal)}</span></button>${src === 's' ? `<button class="btn sm danger" data-fdel="${f.id}" aria-label="Remove ${esc(f.name)}">Remove</button>` : ''}</li>`;
   sheet(`<h3>Saved & recent</h3><p class="hint">Tap to log it now. Meal is set by time of day; edit it afterwards if needed.</p>
     ${saved.length ? `<div class="meal-h">Saved</div><ul class="list">${saved.map(f => row(f, 's')).join('')}</ul>` : ''}
     ${rec.length ? `<div class="meal-h">Recent</div><ul class="list">${rec.map(f => row(f, 'r')).join('')}</ul>` : ''}
@@ -865,7 +874,7 @@ function openFoods(k) {
     sh.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
       const [src, id] = b.dataset.pick.split(':');
       const f = src === 's' ? S.foods.find(x => x.id === id) : rec.find(x => x.id === id);
-      if (!f) return; const e = { name: f.name, est: { ...(f.est || {}) } }; for (const n of C.NUTRIENTS) e[n] = f[n];
+      if (!f) return; const e = { name: f.name, est: { ...(f.est || {}) }, drinkOz: C.isNum(f.drinkOz) ? f.drinkOz : null }; for (const n of C.NUTRIENTS) e[n] = f[n];
       closeSheet(); addEntry(k, e);
     });
     sh.querySelectorAll('[data-fdel]').forEach(b => b.onclick = () => { S.foods = S.foods.filter(x => x.id !== b.dataset.fdel); save(); openFoods(k); });
@@ -1154,6 +1163,8 @@ function renderProgress() {
   ${figHTML('fCal', 'Calories vs budget', `<div class="legend"><span><i style="background:var(--red)"></i>Eaten</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>Budget</span>${keys.length > 7 ? '<span><i style="background:var(--c-p);height:2px;vertical-align:3px"></i>7-day average</span>' : ''}<span><i style="background:var(--s3);height:3px;vertical-align:3px"></i>Not logged</span></div>`)}
   ${keys.length >= 14 ? figHTML('fWk', 'Weekly average eaten') : ''}
   ${figHTML('fMac', 'Macros (g)', '<div class="legend"><span><i style="background:var(--c-p)"></i>Protein</span><span><i style="background:var(--c-c)"></i>Carbs</span><span><i style="background:var(--c-f)"></i>Fat</span></div>')}
+  ${figHTML('fPro', 'Protein vs target (g)', '<div class="legend"><span><i style="background:var(--c-p)"></i>Protein</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>Target</span></div>')}
+  ${pl ? figHTML('fDef', 'Daily deficit (kcal)', '<div class="legend"><span><i style="background:var(--red)"></i>Deficit</span><span><i style="background:var(--mute)"></i>Surplus</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>Planned</span></div>') : ''}
   ${figHTML('fWat', `Water (${wu()})`)}
   <div class="card"><h2>Weight <button class="act" id="addW">Add weigh-in</button></h2><div class="readout"></div><div class="fig" id="fWt"><svg role="img" aria-label="Weight trend"></svg></div>
     <div class="legend"><span><i style="background:transparent;border:1.5px solid var(--mute);border-radius:50%"></i>Weigh-in</span><span><i style="background:var(--red);height:2px;vertical-align:3px"></i>Trend</span></div>
@@ -1174,10 +1185,19 @@ function renderProgress() {
   }
   const mv = n => keys.map(k => { if (!C.isLogged(S.days[k])) return null; const t = C.totals(S.days[k].entries)[n]; return t.known ? t.sum : null; });
   const mp = mv('p'), mc = mv('c'), mf = mv('f');
-  chart($('#fMac'), { zero: true, labels: keys.map(short), series: [{ type: 'line', values: mp, color: 'var(--c-p)', dots: keys.length <= 31 }, { type: 'line', values: mc, color: 'var(--c-c)', dots: keys.length <= 31 }, { type: 'line', values: mf, color: 'var(--c-f)', dots: keys.length <= 31 }],
+  chart($('#fMac'), { zero: true, labels: keys.map(short), series: [{ type: 'line', values: mp, color: 'var(--c-p)', dots: keys.length <= 14 }, { type: 'line', values: mc, color: 'var(--c-c)', dots: keys.length <= 14 }, { type: 'line', values: mf, color: 'var(--c-f)', dots: keys.length <= 14 }],
     readout: i => i === null ? (pl ? `Targets: protein ${pl.macros.p}g · carbs ${pl.macros.c}g · fat ${pl.macros.f}g` : 'Grams per day') : `<b>${long(keys[i])}</b> · ${C.isNum(mp[i]) ? `P ${fmt(mp[i])} · C ${fmt(mc[i])} · F ${fmt(mf[i])}` : 'no macro data'}` });
-  const wv = keys.map(k => { const d = S.days[k]; return d && d.water.length ? wShow(C.sumBy(d.water, 'oz')) : null; });
-  chart($('#fWat'), { zero: true, labels: keys.map(short), series: [{ type: 'bar', values: wv, color: 'var(--c-p)' }, { type: 'tick', values: keys.map(k => S.days[k] && S.days[k].water.length ? wShow(waterGoal(k)) : null) }],
+  const pt = keys.map(k => C.isLogged(S.days[k]) && pl ? pl.macros.p : null);
+  chart($('#fPro'), { zero: true, labels: keys.map(short), series: [{ type: 'bar', values: mp, color: 'var(--c-p)', missing: keys.map(() => true) }, { type: 'tick', values: pt }],
+    readout: i => i === null ? (pl ? `Target ${pl.macros.p} g a day` : 'Grams per day') : `<b>${long(keys[i])}</b> · ${C.isNum(mp[i]) ? fmt(mp[i]) + ' g' + (pl ? ` of ${pl.macros.p}` : '') + (S.days[keys[i]] && !C.totals(S.days[keys[i]].entries).p.complete ? ' (some entries missing protein)' : '') : 'no protein data'}` });
+  if (pl && $('#fDef')) {
+    const dv = rs.perDay.map(x => x.logged ? x.deficit : null);
+    const neg = Math.min(0, ...dv.filter(C.isNum));
+    chart($('#fDef'), { zero: true, labels: keys.map(short), series: [{ type: 'bar', values: dv.map(v => C.isNum(v) ? Math.max(0, v) : null), color: 'var(--red)', missing: keys.map(() => true) }, { type: 'bar', values: dv.map(v => C.isNum(v) && v < 0 ? -v : null), color: 'var(--mute)' }, { type: 'tick', values: dv.map(v => C.isNum(v) ? pl.deficit : null) }],
+      readout: i => i === null ? `Planned ${fmt(pl.deficit)} a day · ${C.isNum(rs.deficit) ? fmt(rs.deficit) + ' total over logged days' : 'nothing logged'}` : C.isNum(dv[i]) ? `<b>${long(keys[i])}</b> · ${dv[i] >= 0 ? fmt(dv[i]) + ' deficit' : fmt(-dv[i]) + ' surplus'}` : `<b>${long(keys[i])}</b> · not logged` });
+  }
+  const wv = keys.map(k => { const d = S.days[k]; const oz = C.waterOz(d); return oz > 0 ? wShow(oz) : null; });
+  chart($('#fWat'), { zero: true, labels: keys.map(short), series: [{ type: 'bar', values: wv, color: 'var(--c-p)' }, { type: 'tick', values: keys.map(k => C.waterOz(S.days[k]) > 0 ? wShow(waterGoal(k)) : null) }],
     readout: i => i === null ? `Goal ${fmt(wShow(S.settings.waterGoalOz))} ${wu()}` : `<b>${long(keys[i])}</b> · ${C.isNum(wv[i]) ? fmt(wv[i]) + ' ' + wu() : 'none logged'}` });
   // Weight: use range, but if no weigh-ins inside it, show last 30 weigh-ins for context
   const map = Object.fromEntries(tr.map(x => [x.date, x]));
@@ -1216,7 +1236,7 @@ function renderProgressDay(seg, pl) {
   <div class="tiles"><div class="tile key"><span>Eaten</span><b class="num">${fmt(t.kcal.sum)}</b><small>${t.n} entr${t.n === 1 ? 'y' : 'ies'}</small></div>
   <div class="tile"><span>Budget</span><b class="num">${b ? fmt(b.budget) : '–'}</b><small>${b ? (b.remaining >= 0 ? fmt(b.remaining) + ' left' : fmt(-b.remaining) + ' over') : 'set up profile'}</small></div>
   <div class="tile"><span>Est. deficit</span><b class="num">${b ? fmt(b.deficit) : '–'}</b><small>${b ? (b.source.startsWith('whoop') ? 'Whoop total' : 'base + counted burn') + ' − eaten' : ''}</small></div>
-  <div class="tile"><span>Water</span><b class="num">${fmt(wShow(C.sumBy(d.water, 'oz')))} ${wu()}</b><small>goal ${fmt(wShow(waterGoal(k)))}</small></div></div>
+  <div class="tile"><span>Water</span><b class="num">${fmt(wShow(C.waterOz(d)))} ${wu()}</b><small>goal ${fmt(wShow(waterGoal(k)))}</small></div></div>
   <div class="card"><h2>Nutrients</h2>${nutrientTable(t, pl)}</div>`}
   <button class="btn block" id="openLog">Edit this day in Log</button>`;
   document.querySelectorAll('.seg [data-v]').forEach(b => b.onclick = () => { prog.view = b.dataset.v; prog.offset = 0; renderProgress(); });
