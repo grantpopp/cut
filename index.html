@@ -961,13 +961,14 @@ function openAdd(k) {
   sheet(`<h3>Add${lbl}</h3><div class="menu">
     <button class="main" data-o="quick"><b>Quick add</b><small>Just calories</small></button>
     <button class="main" data-o="photo"><b>Photo</b><small>Estimate from a picture</small></button>
+    <button class="main" data-o="describe" style="grid-column:1/-1"><b>Describe it</b><small>Type what you ate, get calories and macros</small></button>
     <button data-o="manual"><b>Food details</b><small>Calories and macros</small></button>
     <button data-o="foods"><b>Saved & recent</b><small>One tap to re-log</small></button>
     <button data-o="workout"><b>Workout</b><small>Paste Whoop calories</small></button>
     <button data-o="weigh"><b>Weigh-in</b><small>Weight, body fat</small></button>
     <button data-o="copy"><b>Copy a day</b><small>From the previous day</small></button>
     <button data-o="water"><b>Water</b><small>Custom amount</small></button></div>`, sh => {
-    sh.querySelectorAll('[data-o]').forEach(b => b.onclick = () => ({ quick: () => openQuick(k), photo: () => openPhoto(k), manual: () => openEntry(k), foods: () => openFoods(k), workout: () => openWorkout(k), weigh: () => openWeigh(), copy: () => openCopy(k), water: () => openWaterCustom(k) })[b.dataset.o]());
+    sh.querySelectorAll('[data-o]').forEach(b => b.onclick = () => ({ quick: () => openQuick(k), photo: () => openPhoto(k), describe: () => openDescribe(k), manual: () => openEntry(k), foods: () => openFoods(k), workout: () => openWorkout(k), weigh: () => openWeigh(), copy: () => openCopy(k), water: () => openWaterCustom(k) })[b.dataset.o]());
   });
 }
 function stampFor(k) { const now = new Date(); if (k === todayKey()) return now.getTime(); const d = C.parseKey(k); d.setHours(now.getHours(), now.getMinutes(), 0, 0); return d.getTime(); }
@@ -1193,6 +1194,40 @@ async function downscale(file) {
 }
 const blobB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 function parseJSON(text) { const m = String(text).match(/\{[\s\S]*\}/); if (!m) throw new Error('The estimate came back in an unexpected format. Try again.'); return JSON.parse(m[0]); }
+const TEXT_PROMPT = `You estimate nutrition from a written description of food for a calorie tracker.
+Split the description into each distinct food or drink, with the portion the user gave or a typical portion if they didn't say.
+For each item give: kcal, p (protein g), c (carbs g), f (fat g), sf (saturated fat g), fib (fiber g), sug (sugar g), na (sodium mg).
+Rules:
+- Use the user's portions, brands and restaurant names when given. For a named chain or packaged product, use its published nutrition if you know it.
+- A reasonable educated guess is fine; give your best estimate.
+- If a value truly cannot be estimated, use null. Never use 0 to mean unknown. Use 0 only when the true value is zero.
+- If the user states a calorie number for something, use their number for that item.
+- Do not add foods the user didn't mention.
+Reply with JSON only, no prose, in this exact shape:
+{"items":[{"name":"","portion":"","kcal":0,"p":0,"c":0,"f":0,"sf":0,"fib":0,"sug":0,"na":0}],"note":""}
+"name" is short and plain (e.g. "Pepperoni pizza slice"). "note" is one short sentence about the biggest uncertainty, or "".`;
+async function textRoute() {
+  if (inArtifact()) { try { const sample = await window.claude.use('sample'); if (sample) return { kind: 'claude', sample }; } catch (e) {} }
+  if (S.settings.apiKey) return { kind: 'api' };
+  return null;
+}
+async function callAPI(content, maxTokens = 1200) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': S.settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: S.settings.model || 'claude-sonnet-5-5', max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
+  });
+  if (!res.ok) { let msg = 'API error ' + res.status; try { const j = await res.json(); msg += ': ' + (j.error && j.error.message || ''); } catch (e) {} throw new Error(msg); }
+  const j = await res.json();
+  return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+}
+async function estimateText(desc) {
+  const route = await textRoute();
+  if (!route) throw new Error('NOKEY');
+  const prompt = TEXT_PROMPT + '\n\nWhat the user ate:\n<food>\n' + desc.slice(0, 1500) + '\n</food>';
+  if (route.kind === 'claude') return parseJSON((await route.sample(prompt, { modelTier: 'default' })).text);
+  return parseJSON(await callAPI([{ type: 'text', text: prompt }]));
+}
 async function photoRoute() {
   if (inArtifact()) {
     try { const sample = await window.claude.use('sample'); if (sample) { const lim = sample.limits ? await sample.limits() : { images: true }; if (lim && lim.images) return { kind: 'claude', sample }; } } catch (e) {}
@@ -1209,14 +1244,7 @@ async function estimate(blob, hint) {
     return parseJSON(r.text);
   }
   const data = await blobB64(blob);
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-api-key': S.settings.apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: S.settings.model || 'claude-sonnet-5-5', max_tokens: 1200, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: prompt }] }] }),
-  });
-  if (!res.ok) { let msg = 'API error ' + res.status; try { const j = await res.json(); msg += ': ' + (j.error && j.error.message || ''); } catch (e) {} throw new Error(msg); }
-  const j = await res.json();
-  return parseJSON((j.content || []).filter(c => c.type === 'text').map(c => c.text).join(''));
+  return parseJSON(await callAPI([{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: prompt }]));
 }
 function kcalFromHint(h) { const m = String(h || '').match(/(\d{2,5})\s*(k?cals?|calories|kcal)\b/i); return m ? Number(m[1]) : null; }
 
@@ -1250,7 +1278,32 @@ function openPhoto(k) {
     };
   });
 }
-function openReview(k, items, note, userKcal) {
+function openDescribe(k, prefill = '') {
+  sheet(`<h3>Describe what you ate</h3><form id="f">
+    <textarea class="in" id="desc" rows="4" style="min-height:120px;padding:12px 14px;resize:vertical" placeholder="e.g. 2 slices of pepperoni pizza from Domino's and a Coke Zero" autofocus>${esc(prefill)}</textarea>
+    <p class="hint" style="margin-top:8px">Portions, brands and restaurants make it more accurate. If you know the calories for something, say so and that number is used.</p>
+    <button class="btn pri block" id="go">Estimate</button><div id="st"></div></form>`, sh => {
+    sh.querySelector('#f').onsubmit = async ev => {
+      ev.preventDefault();
+      const desc = sh.querySelector('#desc').value.trim(); const st = sh.querySelector('#st'), btn = sh.querySelector('#go');
+      if (!desc) { sh.querySelector('#desc').focus(); return; }
+      btn.disabled = true; btn.textContent = 'Estimating…'; st.innerHTML = '';
+      try {
+        const raw = await estimateText(desc);
+        const items = C.normalizeEstimate(raw);
+        if (!items.length) throw new Error("Couldn't find any food in that. Try naming the foods and amounts.");
+        openReview(k, items, raw.note || '', null, 'Servings (if you had more than you described)', () => openDescribe(k, desc));
+      } catch (e) {
+        btn.disabled = false; btn.textContent = 'Estimate';
+        if (e.message === 'NOKEY') st.innerHTML = `<p class="err">This needs an Anthropic API key when the app runs outside Claude.</p><button type="button" class="btn block" id="toSet">Add a key in Settings</button>`;
+        else if (e.code === 'not_granted') st.innerHTML = '<p class="err">Claude access was not allowed for this page. Use quick add or food details.</p>';
+        else st.innerHTML = `<p class="err">${esc(e.message || 'Something went wrong.')}</p>`;
+        const b = st.querySelector('#toSet'); if (b) b.onclick = () => { closeSheet(); go('settings'); };
+      }
+    };
+  });
+}
+function openReview(k, items, note, userKcal, svLabel = "How many of what's pictured did you have?", back = null) {
   let meal = defaultMeal(new Date(stampFor(k))); let svR = 1;
   const itemHTML = (it, i) => {
     const f = (n, l) => `<label class="field"><span>${l}${it.est[n] ? ' <span class="tag">est</span>' : ''}</span><input class="in" data-i="${i}" data-n="${n}" inputmode="decimal" placeholder="–" value="${C.isNum(it[n]) ? it[n] : ''}"></label>`;
@@ -1266,9 +1319,9 @@ function openReview(k, items, note, userKcal) {
       <div id="items">${items.map(itemHTML).join('')}</div>
       <label class="field"><span>Total calories, your number (optional)</span><input class="in" id="uk" inputmode="numeric" placeholder="Estimate: ${fmt(comb.kcal)}" value="${C.isNum(userKcal) ? userKcal : ''}"></label>
       <p class="hint">If you enter a total, it replaces the estimated calories. Macros stay as estimated.</p>
-      ${servingsHTML(svR, 'How many of what\'s pictured did you have?')}
+      ${servingsHTML(svR, svLabel)}
       ${mealChips(meal)}
-      <button class="btn pri block" id="ok">Save entry</button><div style="height:10px"></div><button class="btn block" id="cx">Discard</button>`, sh => {
+      <button class="btn pri block" id="ok">Save entry</button><div style="height:10px"></div>${back ? '<button class="btn block" id="bk">Edit description</button><div style="height:10px"></div>' : ''}<button class="btn block" id="cx">Discard</button>`, sh => {
       bindChips(sh, 'meal', m => meal = m);
       bindServings(sh, n => { svR = n; const c = C.combineItems(items, userKcal); sh.querySelector('#svt').textContent = n !== 1 && C.isNum(c.kcal) ? `${fmtSv(n)} × ${fmt(c.kcal)} = ${fmt(c.kcal * n)} kcal` : ''; });
       sh.querySelectorAll('[data-i]').forEach(inp => inp.oninput = () => {
@@ -1278,6 +1331,7 @@ function openReview(k, items, note, userKcal) {
       sh.querySelector('#uk').oninput = e => userKcal = numOrNull(e.target.value);
       sh.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { items.splice(+b.dataset.rm, 1); if (!items.length) { closeSheet(); toast('Estimate discarded'); return; } draw(); });
       sh.querySelector('#cx').onclick = () => { closeSheet(); toast('Estimate discarded'); };
+      const bk = sh.querySelector('#bk'); if (bk) bk.onclick = () => back();
       sh.querySelector('#ok').onclick = () => {
         const e = C.combineItems(items, userKcal);
         if (!C.isNum(e.kcal)) { toast('Add a calorie number first'); return; }
@@ -1516,7 +1570,7 @@ function renderSettings() {
     <div class="seg" style="background:var(--s2)">${['oz', 'ml'].map(u => `<button data-wu="${u}" aria-pressed="${st.waterUnit === u}">${u}</button>`).join('')}</div>
     <label class="field"><span>Daily goal (${st.waterUnit})</span><input class="in" id="wg" inputmode="numeric" value="${wShow(st.waterGoalOz)}"></label></div>
 
-  <div class="card set"><h2>Photo estimates</h2><div id="photoStatus" class="explain"><p>Checking…</p></div>
+  <div class="card set"><h2>Photo and description estimates</h2><div id="photoStatus" class="explain"><p>Checking…</p></div>
     <label class="field"><span>Anthropic API key (only used outside Claude)</span><input class="in" id="key" type="password" autocomplete="off" placeholder="sk-ant-…" value="${esc(st.apiKey)}"></label>
     <label class="field"><span>Model</span><input class="in" id="model" value="${esc(st.model)}" autocomplete="off"></label>
     <p class="hint">The key is stored only on this device and sent only to api.anthropic.com. Each photo is one billed API call. Get a key at console.anthropic.com.</p></div>
